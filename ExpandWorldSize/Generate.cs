@@ -190,16 +190,11 @@ public class MapGeneration
   {
     Cancel();
 
-    Log.Info($"Starting map generation.");
+    Log.Info($"Starting minimap generation.");
     Stopwatch stopwatch = Stopwatch.StartNew();
     Minimap.DeleteMapTextureData(ZNet.World.m_name);
 
-    int size = map.m_textureSize * map.m_textureSize;
-    var biomePixels = new Color32[size];
-    var maskPixels = new Color32[size];
-    var heightPixels = new Color[size];
-    var heightArray = new float[size];
-
+    var restart = false;
     CancellationTokenSource cts = new();
     CTS = cts;
     try
@@ -207,12 +202,29 @@ public class MapGeneration
       var ct = cts.Token;
       while (Marketplace.IsLoading() && !ct.IsCancellationRequested)
         yield return null;
-      var task = Generate(map, biomePixels, maskPixels, heightPixels, heightArray, ct);
+      // Clients use the server's map size, which arrives after the minimap is first generated.
+      while (!ConfigReady() && !ct.IsCancellationRequested)
+        yield return null;
+      if (ct.IsCancellationRequested) yield break;
+
+      var textureSize = map.m_textureSize;
+      var pixelSize = map.m_pixelSize;
+      int size = textureSize * textureSize;
+      var biomePixels = new Color32[size];
+      var maskPixels = new Color32[size];
+      var heightPixels = new Color[size];
+      var heightArray = new float[size];
+      var task = Generate(map, textureSize, pixelSize, biomePixels, maskPixels, heightPixels, heightArray, ct);
       while (!task.IsCompleted)
         yield return null;
 
       if (task.IsFaulted)
-        Log.Error($"Map generation failed!\n{task.Exception}");
+        Log.Error($"Minimap generation failed!\n{task.Exception}");
+      else if (!ct.IsCancellationRequested && (map.m_textureSize != textureSize || map.m_pixelSize != pixelSize || map.m_heightTexture.width != textureSize))
+      {
+        Log.Info("Minimap size changed during generation, restarting.");
+        restart = true;
+      }
       else if (!ct.IsCancellationRequested)
       {
         map.m_mapTexture.SetPixels32(biomePixels);
@@ -234,7 +246,7 @@ public class MapGeneration
         DoFakeGenerate = true;
         map.GenerateWorldMap();
         var workers = Math.Max(1, Environment.ProcessorCount - 2);
-        Log.Info($"Map generation finished ({stopwatch.Elapsed.TotalSeconds:F1}s, parallel, {workers} workers).");
+        Log.Info($"Minimap generation finished ({stopwatch.Elapsed.TotalSeconds:F1}s, parallel, {workers} workers).");
         if (FileHelpers.LocalStorageSupport == LocalStorageSupport.Supported)
           map.SaveMapTextureDataToDisk(maskPixels, biomePixels, heightArray);
       }
@@ -246,19 +258,21 @@ public class MapGeneration
       if (CTS == cts)
         CTS = null;
     }
+    if (restart)
+      Game.instance.StartCoroutine(Coroutine(map));
   }
 
+  static bool ConfigReady() => !ZNet.instance || ZNet.instance.IsServer() || EWS.ConfigSync.InitialSyncDone;
+
   static async Task Generate(
-      Minimap map, Color32[] biomePixels, Color32[] maskPixels, Color[] heightPixels, float[] heightArray, CancellationToken ct)
+      Minimap map, int textureSize, float pixelSize, Color32[] biomePixels, Color32[] maskPixels, Color[] heightPixels, float[] heightArray, CancellationToken ct)
   {
     await Task
         .Run(
           () =>
           {
             var wg = WorldGenerator.instance;
-            var textureSize = map.m_textureSize; // default 2048
             var halfTextureSize = textureSize / 2;
-            var pixelSize = map.m_pixelSize;   // default 12
             var halfPixelSize = pixelSize / 2f;
 
             // Matches BC and LAP to leave 2 cores for other uses like GUI.
