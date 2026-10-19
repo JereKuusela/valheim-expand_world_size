@@ -15,7 +15,7 @@ public class BetterContinents
   private static FieldInfo? EdgeSizeField;
   private static MethodInfo? SetStretchMethod;
 
-  public static void Run()
+  public static void Apply()
   {
     if (!Chainloader.PluginInfos.TryGetValue(GUID, out var info)) return;
     Assembly = info.Instance.GetType().Assembly;

@@ -13,7 +13,7 @@ public class EWD
   private static Assembly? Assembly;
   private static MethodInfo? SetSize;
   private static MethodInfo? MethodGetMinimapHeight;
-  public static void Run()
+  public static void Apply()
   {
     if (!Chainloader.PluginInfos.TryGetValue(GUID, out var info)) return;
     Assembly = info.Instance.GetType().Assembly;

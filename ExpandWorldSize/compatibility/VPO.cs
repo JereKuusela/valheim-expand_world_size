@@ -10,7 +10,7 @@ namespace ExpandWorldSize;
 public class VPO
 {
   public const string GUID = "dev.ontrigger.vpo";
-  public static void Run()
+  public static void Apply()
   {
     if (!Chainloader.PluginInfos.TryGetValue(GUID, out var info)) return;
     var type = info.Instance.GetType().Assembly.GetType("ValheimPerformanceOptimizations.Patches.Water.VPOWaterVolumeManager");

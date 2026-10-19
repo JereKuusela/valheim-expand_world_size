@@ -45,10 +45,10 @@ public class EWS : BaseUnityPlugin
   }
   public void Start()
   {
-    Marketplace.Run();
-    BetterContinents.Run();
-    EWD.Run();
-    VPO.Run();
+    Marketplace.Apply();
+    BetterContinents.Apply();
+    EWD.Apply();
+    VPO.Apply();
   }
   public void LateUpdate()
   {

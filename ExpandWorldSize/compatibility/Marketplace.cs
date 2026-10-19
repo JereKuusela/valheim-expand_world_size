@@ -10,7 +10,7 @@ public class Marketplace
   public const string GUID = "MarketplaceAndServerNPCs";
   private static Assembly? MarketplaceAssembly;
   private static FieldInfo? IsLoadingField;
-  public static void Run()
+  public static void Apply()
   {
     if (!Chainloader.PluginInfos.TryGetValue(GUID, out var info)) return;
     MarketplaceAssembly = info.Instance.GetType().Assembly;
