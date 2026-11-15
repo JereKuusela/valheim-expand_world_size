@@ -13,7 +13,7 @@ public class EWS : BaseUnityPlugin
 {
   public const string GUID = "expand_world_size";
   public const string NAME = "Expand World Size";
-  public const string VERSION = "1.45";
+  public const string VERSION = "1.46";
 #nullable disable
   public static EWS Instance;
 #nullable enable
@@ -48,6 +48,7 @@ public class EWS : BaseUnityPlugin
     Marketplace.Apply();
     BetterContinents.Apply();
     EWD.Apply();
+    Patcher.Patch();
     VPO.Apply();
   }
   public void LateUpdate()

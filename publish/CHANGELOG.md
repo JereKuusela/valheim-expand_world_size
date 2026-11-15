@@ -1,3 +1,6 @@
+- v1.46
+  - Changes Ashlands related settings to be ignored when Expand World Data mod is active.
+
 - v1.45
   - Adds delay to minimap generation until world settings have been received.
   - Adds safe guard for minimap size changing during generation.
@@ -14,8 +17,3 @@
 
 - v1.42
   - Reupload.
-
-- v1.41
-  - Fixes index out of bounds error on smaller than default world size.
-  - Fixes possible memory leak when minimap size is changed.
-  - Optimizes minimap memory usage.

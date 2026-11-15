@@ -74,9 +74,9 @@ Ashlands and Deep North have special terrain features that can be modified in th
 
 Terrain is lowered before Ashland and Deep North to make Ocean appear. This can be disabled with settings "Ashlands gap" and "Deep North gap".
 
-Ashlands terrain is limited by the position. This can be fully disabled with setting ""Restrict Ashlands position" or modified with settings "Ashlands length restriction" and "Ashlands width restriction".
+Ashlands terrain is limited by the position. This can be fully disabled with setting "Restrict Ashlands position" or modified with settings "Ashlands length restriction" and "Ashlands width restriction".
 
-Note: The same settings exist in Expand World Data mod. Only change these settings in one of the mods.
+Note: These settings are ignored by Expand World Size when Expand World Data is installed. Configure them in Expand World Data instead.
 
 ## Ashlands water color
 

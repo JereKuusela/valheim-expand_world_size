@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Service;
 
 namespace ExpandWorldSize;
 
@@ -11,12 +12,26 @@ public class GetAshlandsHeight
 
   public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
   {
-    return new CodeMatcher(instructions)
-      .MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, 1000.0))
-      .SetOperandAndAdvance(Configuration.AshlandsLengthRestriction)
-      .MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, 7500.0))
-      .SetOperandAndAdvance(Configuration.AshlandsWidthRestriction)
-      .InstructionEnumeration();
+    var matcher = new CodeMatcher(instructions);
+    matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, 1000.0));
+    if (matcher.IsInvalid)
+    {
+      Log.Warning("Failed to find the Ashlands length restriction constant.");
+      return matcher.InstructionEnumeration();
+    }
+    var lengthIndex = matcher.Pos;
+
+    matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, 7500.0));
+    if (matcher.IsInvalid)
+    {
+      Log.Warning("Failed to find the Ashlands width restriction constant.");
+      return matcher.InstructionEnumeration();
+    }
+    var widthIndex = matcher.Pos;
+
+    matcher.Start().Advance(lengthIndex).SetOperandAndAdvance(Configuration.AshlandsLengthRestriction);
+    matcher.Start().Advance(widthIndex).SetOperandAndAdvance(Configuration.AshlandsWidthRestriction);
+    return matcher.InstructionEnumeration();
   }
 }
 
