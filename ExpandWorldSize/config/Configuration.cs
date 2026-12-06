@@ -61,10 +61,16 @@ public partial class Configuration
   public static bool AshlandsGap => configAshlandsGap.Value;
   public static ConfigEntry<bool> configDeepNorthGap;
   public static bool DeepNorthGap => configDeepNorthGap.Value;
+  public static ConfigEntry<bool> configSwapPoles;
+  public static bool SwapPoles => configSwapPoles.Value;
   public static ConfigEntry<bool> configFixWaterColor;
   public static bool FixWaterColor => configFixWaterColor.Value;
   public static ConfigEntry<bool> configRemoveAshlandsWater;
   public static bool RemoveAshlandsWater => configRemoveAshlandsWater.Value;
+  public static ConfigEntry<bool> configFixPoleShaders;
+  public static bool FixPoleShaders => configFixPoleShaders.Value;
+  public static ConfigEntry<bool> configFixPoleShadersWater;
+  public static bool FixPoleShadersWater => configFixPoleShadersWater.Value;
 #nullable enable
   public static void Init(ConfigWrapper wrapper)
   {
@@ -89,13 +95,16 @@ public partial class Configuration
 
 
     section = "2. Poles";
-    configRestrictAshlands = wrapper.Bind(section, "Restrict Ashlands position", true, Regen.World, "If true, restricts Ashlands biome position.");
+    configRestrictAshlands = wrapper.Bind(section, "Restrict Ashlands position", true, Regen.World, "When enabled, restricts Ashlands biome position.");
     configAshlandsWidthRestriction = wrapper.BindFloat(section, "Ashlands width restriction", 7500f, Regen.World, "How wide is the Ashlands biome (meters).");
     configAshlandsLengthRestriction = wrapper.BindFloat(section, "Ashlands length restriction", 1000f, Regen.World, "How long/deep is the Ashlands biome (meters).");
-    configAshlandsGap = wrapper.Bind(section, "Ashlands gap", true, Regen.World, "If true, Ashlands biome has an Ocean gap above it.");
-    configDeepNorthGap = wrapper.Bind(section, "Deep North gap", true, Regen.World, "If true, Deep North biome has an Ocean gap below it.");
-    configRemoveAshlandsWater = wrapper.Bind(section, "Remove Ashlands water", false, Regen.Water, "If true, the red water color is completely removed.");
-    configFixWaterColor = wrapper.Bind(section, "Fix water color", true, Regen.Water, "If true, fixes the water color to match the current biome.");
+    configAshlandsGap = wrapper.Bind(section, "Ashlands gap", true, Regen.World, "When enabled, Ashlands biome has an Ocean gap above it.");
+    configDeepNorthGap = wrapper.Bind(section, "Deep North gap", true, Regen.World, "When enabled, Deep North biome has an Ocean gap below it.");
+    configSwapPoles = wrapper.Bind(section, "Swap poles", false, Regen.World | Regen.Patches, "When enabled, Ashlands and Deep North swap places.");
+    configRemoveAshlandsWater = wrapper.Bind(section, "Remove Ashlands water", false, Regen.Water, "When enabled, the red water color is completely removed.");
+    configFixWaterColor = wrapper.Bind(section, "Fix water color", true, Regen.Water, "When enabled, fixes the water color to match the current biome.");
+    configFixPoleShaders = wrapper.Bind(section, "Fix pole shaders", true, Regen.Patches, "When enabled, the snow and other effects follow the world radius.");
+    configFixPoleShadersWater = wrapper.Bind(section, "Fix pole shaders (water)", false, Regen.Patches, "When enabled, the water shader is also patched. Experimental.");
     WaterColor.Refresh();
   }
 }

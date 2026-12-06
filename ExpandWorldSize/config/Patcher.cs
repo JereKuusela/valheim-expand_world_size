@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using Common;
 using HarmonyLib;
 using UnityEngine;
 
@@ -9,6 +10,8 @@ namespace ExpandWorldSize;
 public static class Patcher
 {
   public static WorldGenerator? WG;
+  // The pole rings follow the radius with the default fractions (Expand World Data can change them).
+  public static PoleRings Rings = PoleRings.Vanilla;
   public static bool IsMenu => WG == null || WG.m_world.m_menu;
 #nullable disable
   public static Harmony Harmony;
@@ -25,6 +28,7 @@ public static class Patcher
   private const HarmonyPatchType Finalizer = HarmonyPatchType.Finalizer;
   private static readonly Type[] GetBiomeArgs = [typeof(float), typeof(float), typeof(float), typeof(bool)];
   private static readonly Type[] GetBiomeSectorArgs = [typeof(int), typeof(int), typeof(bool)];
+  private static readonly Type[] GetAshlandsOceanGradientArgs = [typeof(float), typeof(float)];
   private static readonly Type[] GenerateLocationsArgs = [typeof(ZoneSystem.ZoneLocation), typeof(Stopwatch), typeof(ZPackage)];
 
   // Skipped patches are removed, so vanilla values leave the game code untouched.
@@ -46,14 +50,15 @@ public static class Patcher
     var totalChanged = total != 10500f;
     var biomeMapChanged = biomeMapSize != 2048 || stretch != 1f || totalChanged;
 
-    Stretch.UpdateAshlandsLimits(menu);
+    Rings = PoleRings.FromFractions(radius, PoleRings.DefaultFraction, PoleRings.DefaultFraction, Configuration.SwapPoles);
 
     PatchWorldStretch(menu, stretch, biomeStretch, stretchedRadius);
     PatchHeights(menu, bc, radius, total, stretch, stretchedRadius, stretchedTotal);
-    PatchPoles(menu, stretchedRadius);
+    PatchPoles(menu, radius, stretch);
     PatchWorldSize(bc, radius, total, stretch, biomeMapSize, biomeMapChanged, totalChanged);
     PatchRivers(menu, radius, stretch, radiusChanged);
     PatchLocations(radius, radiusChanged);
+    PoleShaders.Update(menu, bc);
   }
 
   public static void PatchZoneGrid(int width) => ZoneGrid.Patch(Harmony, width);
@@ -78,8 +83,12 @@ public static class Patcher
     Apply(stretched, typeof(AltBiomeWorldData), nameof(AltBiomeWorldData.GenerateAltBiomes), typeof(Stretch), nameof(Stretch.PrefixGenerateAltBiomes), Prefix);
     Apply(stretched, typeof(AltBiomeWorldData), nameof(AltBiomeWorldData.GenerateAltBiomes), typeof(Stretch), nameof(Stretch.FinalizerGenerateAltBiomes), Finalizer);
     Apply(stretched, typeof(Character), nameof(Character.UpdateLava), typeof(Stretch), nameof(Stretch.StretchIsAshlandsTranspiler), Transpiler, stretch);
-    Apply(stretched, typeof(EnvMan), nameof(EnvMan.GetBiome), typeof(Stretch), nameof(Stretch.StretchIsAshlandsDeepNorthTranspiler), Transpiler, stretch);
-    Apply(stretched, typeof(EnvMan), nameof(EnvMan.UpdateEnvironment), typeof(Stretch), nameof(Stretch.StretchIsAshlandsDeepNorthTranspiler), Transpiler, stretch);
+    // Also needed with only the radius changed, because vanilla asks IsDeepnorth with the camera height.
+    var polesChanged = !menu && (stretch != 1f || stretchedRadius != 10000f);
+    Apply(polesChanged, typeof(EnvMan), nameof(EnvMan.GetBiome), typeof(Stretch), nameof(Stretch.StretchIsAshlandsDeepNorthTranspiler), Transpiler, stretch);
+    Apply(polesChanged, typeof(EnvMan), nameof(EnvMan.UpdateEnvironment), typeof(Stretch), nameof(Stretch.StretchIsAshlandsDeepNorthTranspiler), Transpiler, stretch);
+    Apply(stretched, typeof(TerrainComp), nameof(TerrainComp.PaintCleared), typeof(Stretch), nameof(Stretch.TranspilerPaintCleared), Transpiler, stretch);
+    Apply(stretched, typeof(WorldGenerator), nameof(WorldGenerator.DeepNorthWaveFade), typeof(Stretch), nameof(Stretch.DeepNorthWaveFade), Prefix);
   }
 
   private static void PatchHeights(bool menu, bool bc, float radius, float total, float stretch, float stretchedRadius, float stretchedTotal)
@@ -111,18 +120,32 @@ public static class Patcher
     Apply(!menu && !bc && (total + 150f) / stretch != 10150f, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsHeight), typeof(GetAshlandsHeightSize), nameof(GetAshlandsHeightSize.Transpiler), Transpiler, (total, stretch));
   }
 
-  private static void PatchPoles(bool menu, float stretchedRadius)
+  private static void PatchPoles(bool menu, float radius, float stretch)
   {
+    var handled = EWD.HandlesPoles;
     var useLocalSettings = !EWD.IsPresent;
-    var width = useLocalSettings ? Configuration.AshlandsWidthRestriction : GetAshlandsHeight.DefaultWidthRestriction;
-    var length = useLocalSettings ? Configuration.AshlandsLengthRestriction : GetAshlandsHeight.DefaultLengthRestriction;
-    var radiusChanged = !menu && stretchedRadius != 10000f;
-    Apply(useLocalSettings && (width != GetAshlandsHeight.DefaultWidthRestriction || length != GetAshlandsHeight.DefaultLengthRestriction), typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsHeight), typeof(GetAshlandsHeight), nameof(GetAshlandsHeight.Transpiler), Transpiler, (width, length));
-    Apply(radiusChanged, typeof(WorldGenerator), nameof(WorldGenerator.IsDeepnorth), typeof(Stretch), nameof(Stretch.TranspilerIsDeepnorth), Transpiler, stretchedRadius);
-    Apply(radiusChanged, typeof(WorldGenerator), nameof(WorldGenerator.CreateAshlandsGap), typeof(Stretch), nameof(Stretch.TranspilerCreateAshlandsGap), Transpiler, stretchedRadius);
-    Apply(radiusChanged, typeof(WorldGenerator), nameof(WorldGenerator.CreateDeepNorthGap), typeof(Stretch), nameof(Stretch.TranspilerCreateDeepNorthGap), Transpiler, stretchedRadius);
-    Apply(useLocalSettings && !Configuration.AshlandsGap, typeof(WorldGenerator), nameof(WorldGenerator.CreateAshlandsGap), typeof(Poles), nameof(Poles.DisableGap), Prefix);
-    Apply(useLocalSettings && !Configuration.DeepNorthGap, typeof(WorldGenerator), nameof(WorldGenerator.CreateDeepNorthGap), typeof(Poles), nameof(Poles.DisableGap), Prefix);
+    var width = useLocalSettings ? Configuration.AshlandsWidthRestriction : PoleRingPatches.DefaultWidthRestriction;
+    var length = useLocalSettings ? Configuration.AshlandsLengthRestriction : PoleRingPatches.DefaultLengthRestriction;
+    if (!handled)
+    {
+      PoleRingPatches.Configure(Rings, radius, stretch, width, length);
+      PoleRingPatches.UpdateAshlandsLimits(menu);
+    }
+    var own = !menu && !handled;
+    var deepNorth = own && PoleRingPatches.DeepNorthChanged;
+    var ashlands = own && PoleRingPatches.AshlandsChanged;
+    var gap = own && PoleRingPatches.GapChanged;
+    var state = PoleRingPatches.Key;
+    Apply(!handled && useLocalSettings && PoleRingPatches.RestrictionsChanged, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsHeight), typeof(PoleRingPatches), nameof(PoleRingPatches.GetAshlandsHeightRestrictions), Transpiler, state);
+    Apply(ashlands, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsHeight), typeof(PoleRingPatches), nameof(PoleRingPatches.AshlandsWobble), Transpiler, state);
+    Apply(ashlands, typeof(WorldGenerator), nameof(WorldGenerator.IsAshlands), typeof(PoleRingPatches), nameof(PoleRingPatches.AshlandsWobble), Transpiler, state);
+    Apply(ashlands, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsOceanGradient), typeof(PoleRingPatches), nameof(PoleRingPatches.AshlandsWobble), Transpiler, state, GetAshlandsOceanGradientArgs);
+    Apply(deepNorth, typeof(WorldGenerator), nameof(WorldGenerator.IsDeepnorth), typeof(PoleRingPatches), nameof(PoleRingPatches.IsDeepnorth), Transpiler, state);
+    Apply(deepNorth, typeof(WorldGenerator), nameof(WorldGenerator.DeepNorthWaveFade), typeof(PoleRingPatches), nameof(PoleRingPatches.DeepNorthWaveFade), Transpiler, state);
+    Apply(ashlands || gap, typeof(WorldGenerator), nameof(WorldGenerator.CreateAshlandsGap), typeof(PoleRingPatches), nameof(PoleRingPatches.CreateAshlandsGap), Transpiler, state);
+    Apply(deepNorth || gap, typeof(WorldGenerator), nameof(WorldGenerator.CreateDeepNorthGap), typeof(PoleRingPatches), nameof(PoleRingPatches.CreateDeepNorthGap), Transpiler, state);
+    Apply(!handled && useLocalSettings && !Configuration.AshlandsGap, typeof(WorldGenerator), nameof(WorldGenerator.CreateAshlandsGap), typeof(PoleRingPatches), nameof(PoleRingPatches.DisableGap), Prefix);
+    Apply(!handled && useLocalSettings && !Configuration.DeepNorthGap, typeof(WorldGenerator), nameof(WorldGenerator.CreateDeepNorthGap), typeof(PoleRingPatches), nameof(PoleRingPatches.DisableGap), Prefix);
   }
 
   private static void PatchWorldSize(bool bc, float radius, float total, float stretch, int biomeMapSize, bool biomeMapChanged, bool totalChanged)

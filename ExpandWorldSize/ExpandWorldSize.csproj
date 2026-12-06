@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <Target Name="CopyDLL" AfterTargets="ILRepacker">
@@ -33,6 +34,9 @@
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(ManagedDir)\UnityEngine.AssetBundleModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.UI">
       <HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath>
@@ -61,6 +65,9 @@
     <Reference Include="assembly_utils" Publicize="true">
       <HintPath>$(ManagedDir)\assembly_utils.dll</HintPath>
     </Reference>
+    <Reference Include="SoftReferenceableAssets" Publicize="true">
+      <HintPath>$(ManagedDir)\SoftReferenceableAssets.dll</HintPath>
+    </Reference>
     <Reference Include="ServerSync">
       <HintPath>$(LibsDir)\ServerSync.dll</HintPath>
     </Reference>
@@ -68,5 +75,6 @@
 
   <ItemGroup>
     <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.46" />
+    <PackageReference Include="AssetsTools.NET" Version="3.0.5" />
   </ItemGroup>
 </Project>

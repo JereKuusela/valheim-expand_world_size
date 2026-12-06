@@ -10,6 +10,9 @@ public class EWD
 {
   public const string GUID = "expand_world_data";
   public static bool IsPresent = false;
+  // The first version that applies the pole rings (shaders and gameplay) itself, with its own settings.
+  private static readonly System.Version PolesVersion = new(1, 85, 1);
+  public static bool HandlesPoles = false;
   private static Assembly? Assembly;
   private static MethodInfo? SetSize;
   private static MethodInfo? MethodGetMinimapHeight;
@@ -17,6 +20,7 @@ public class EWD
   {
     if (!Chainloader.PluginInfos.TryGetValue(GUID, out var info)) return;
     Assembly = info.Instance.GetType().Assembly;
+    HandlesPoles = info.Metadata.Version >= PolesVersion;
     AccessSetSize(Assembly);
     AccessGetMinimapHeight(Assembly);
     Refresh.Forward(Assembly);

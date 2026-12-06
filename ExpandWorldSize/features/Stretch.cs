@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Service;
 using UnityEngine;
 
 namespace ExpandWorldSize;
@@ -9,19 +10,6 @@ namespace ExpandWorldSize;
 
 public class Stretch
 {
-  private static readonly FieldInfo AshlandsMinDistance = AccessTools.Field(typeof(WorldGenerator), nameof(WorldGenerator.ashlandsMinDistance));
-  private static readonly FieldInfo AshlandsYOffset = AccessTools.Field(typeof(WorldGenerator), nameof(WorldGenerator.ashlandsYOffset));
-  private static object? DefaultMinDistance;
-  private static object? DefaultYOffset;
-  // Static fields read by vanilla code, so they must match the transpiled radius (or vanilla in the menu).
-  public static void UpdateAshlandsLimits(bool menu)
-  {
-    DefaultMinDistance ??= AshlandsMinDistance.GetValue(null);
-    DefaultYOffset ??= AshlandsYOffset.GetValue(null);
-    AshlandsMinDistance.SetValue(null, menu ? DefaultMinDistance : 1.2f * Configuration.StrechedWorldRadius);
-    AshlandsYOffset.SetValue(null, menu ? DefaultYOffset : -0.4f * Configuration.StrechedWorldRadius);
-  }
-
   public static IEnumerable<CodeInstruction> StretchIsAshlandsTranspiler(IEnumerable<CodeInstruction> instructions)
   {
     return new CodeMatcher(instructions)
@@ -36,28 +24,63 @@ public class Stretch
       .InsertAndAdvance(new CodeInstruction(OpCodes.Div))
       .InstructionEnumeration();
   }
+  private static readonly MethodInfo IsAshlandsMethod = AccessTools.Method(typeof(WorldGenerator), nameof(WorldGenerator.IsAshlands));
+  private static readonly MethodInfo IsDeepnorthMethod = AccessTools.Method(typeof(WorldGenerator), nameof(WorldGenerator.IsDeepnorth));
+  private static readonly FieldInfo Vector3X = AccessTools.Field(typeof(Vector3), nameof(Vector3.x));
+  private static readonly FieldInfo Vector3Y = AccessTools.Field(typeof(Vector3), nameof(Vector3.y));
+  private static readonly FieldInfo Vector3Z = AccessTools.Field(typeof(Vector3), nameof(Vector3.z));
+
+  // Divides the (x, z) arguments of the first call to the method by the stretch.
+  // Vanilla EnvMan passes the camera height instead of z to IsDeepnorth, so that can be swapped.
+  private static CodeMatcher DivideRingArguments(CodeMatcher matcher, MethodInfo method, bool heightToZ)
+  {
+    var stretch = Configuration.WorldStretch;
+    matcher.Start().MatchForward(false, new CodeMatch(OpCodes.Call, method));
+    if (matcher.IsInvalid)
+    {
+      Log.Warning($"Failed to find a call to {method.Name}.");
+      return matcher.Start();
+    }
+    matcher.MatchBack(false, new CodeMatch(OpCodes.Ldfld, heightToZ ? Vector3Y : Vector3Z));
+    if (matcher.IsInvalid)
+    {
+      Log.Warning($"Failed to find the second argument of {method.Name}.");
+      return matcher.Start();
+    }
+    if (heightToZ) matcher.SetOperandAndAdvance(Vector3Z);
+    else matcher.Advance(1);
+    if (stretch != 1f)
+      matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_R4, stretch), new CodeInstruction(OpCodes.Div));
+    matcher.MatchBack(false, new CodeMatch(OpCodes.Ldfld, Vector3X));
+    if (matcher.IsInvalid)
+    {
+      Log.Warning($"Failed to find the first argument of {method.Name}.");
+      return matcher.Start();
+    }
+    matcher.Advance(1);
+    if (stretch != 1f)
+      matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_R4, stretch), new CodeInstruction(OpCodes.Div));
+    return matcher.Start();
+  }
+
   public static IEnumerable<CodeInstruction> StretchIsAshlandsDeepNorthTranspiler(IEnumerable<CodeInstruction> instructions)
   {
-    return new CodeMatcher(instructions)
-      .MatchForward(false, new CodeMatch(OpCodes.Call, AccessTools.Method(typeof(WorldGenerator), nameof(WorldGenerator.IsAshlands))))
-      .MatchBack(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(Vector3), nameof(Vector3.z))))
-      .Advance(1)
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_R4, Configuration.WorldStretch))
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Div))
-      .MatchBack(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(Vector3), nameof(Vector3.x))))
-      .Advance(1)
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_R4, Configuration.WorldStretch))
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Div))
-      .MatchForward(false, new CodeMatch(OpCodes.Call, AccessTools.Method(typeof(WorldGenerator), nameof(WorldGenerator.IsDeepnorth))))
-      .MatchBack(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(Vector3), nameof(Vector3.z))))
-      .Advance(1)
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_R4, Configuration.WorldStretch))
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Div))
-      .MatchBack(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(Vector3), nameof(Vector3.x))))
-      .Advance(1)
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_R4, Configuration.WorldStretch))
-      .InsertAndAdvance(new CodeInstruction(OpCodes.Div))
-      .InstructionEnumeration();
+    var matcher = new CodeMatcher(instructions);
+    matcher = DivideRingArguments(matcher, IsAshlandsMethod, false);
+    matcher = DivideRingArguments(matcher, IsDeepnorthMethod, true);
+    return matcher.InstructionEnumeration();
+  }
+  public static IEnumerable<CodeInstruction> TranspilerPaintCleared(IEnumerable<CodeInstruction> instructions)
+  {
+    var matcher = new CodeMatcher(instructions);
+    matcher = DivideRingArguments(matcher, IsDeepnorthMethod, false);
+    return matcher.InstructionEnumeration();
+  }
+  [HarmonyPriority(Priority.HigherThanNormal)]
+  public static void DeepNorthWaveFade(ref float wx, ref float wy)
+  {
+    wx /= Configuration.WorldStretch;
+    wy /= Configuration.WorldStretch;
   }
   [HarmonyPriority(Priority.HigherThanNormal)]
   public static void StretchVector3(ref Vector3 pos)
@@ -130,29 +153,6 @@ public class Stretch
   }
 
 
-  public static IEnumerable<CodeInstruction> TranspilerIsDeepnorth(IEnumerable<CodeInstruction> instructions)
-  {
-    CodeMatcher matcher = new(instructions);
-    matcher = Helper.Replace(matcher, 4000d, 0.4 * Configuration.StrechedWorldRadius);
-    matcher = Helper.Replace(matcher, 12000d, 1.2 * Configuration.StrechedWorldRadius);
-    return matcher.InstructionEnumeration();
-  }
-
-  public static IEnumerable<CodeInstruction> TranspilerCreateAshlandsGap(IEnumerable<CodeInstruction> instructions)
-  {
-    CodeMatcher matcher = new(instructions);
-    matcher = Helper.Replace(matcher, 400d, 0.04 * Configuration.StrechedWorldRadius);
-    return matcher.InstructionEnumeration();
-  }
-
-  public static IEnumerable<CodeInstruction> TranspilerCreateDeepNorthGap(IEnumerable<CodeInstruction> instructions)
-  {
-    CodeMatcher matcher = new(instructions);
-    matcher = Helper.Replace(matcher, 4000f, 0.4f * Configuration.StrechedWorldRadius);
-    matcher = Helper.Replace(matcher, 12000d, 1.2f * Configuration.StrechedWorldRadius);
-    matcher = Helper.Replace(matcher, 400d, 0.04 * Configuration.StrechedWorldRadius);
-    return matcher.InstructionEnumeration();
-  }
   public static IEnumerable<CodeInstruction> TranspilerGetBiomeHeight(IEnumerable<CodeInstruction> instructions)
   {
     CodeMatcher matcher = new(instructions);

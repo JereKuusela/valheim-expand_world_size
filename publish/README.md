@@ -14,7 +14,11 @@ See [documentation](https://github.com/JereKuusela/valheim-expand_world_size/blo
 
 Thanks for Azumatt for creating the mod icon!
 
-Thanks for redseiko for the asynchronous minimap generating!
+Thanks for Zeus for the asynchronous minimap generating!
+
+Thanks for Wubarrk for the Deep North shader fix!
+
+Uses [AssetsTools.NET](https://github.com/nesrak1/AssetsTools.NET) by nesrak1 (MIT license, see THIRD-PARTY-NOTICES.md).
 
 Sources: [GitHub](https://github.com/JereKuusela/valheim-expand_world_size)
 

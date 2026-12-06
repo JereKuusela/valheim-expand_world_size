@@ -13,7 +13,7 @@ public class EWS : BaseUnityPlugin
 {
   public const string GUID = "expand_world_size";
   public const string NAME = "Expand World Size";
-  public const string VERSION = "1.46";
+  public const string VERSION = "1.46.1";
 #nullable disable
   public static EWS Instance;
 #nullable enable
@@ -54,6 +54,7 @@ public class EWS : BaseUnityPlugin
   public void LateUpdate()
   {
     Refresh.Tick(Time.deltaTime);
+    PoleShaderSwap.Tick(!Patcher.IsMenu && ZNetScene.instance != null);
     if (Patcher.IsMenu) return;
     WaterColor.Transition(Time.deltaTime);
   }
