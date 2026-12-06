@@ -20,16 +20,13 @@
       <HintPath>$(BepInExDir)\BepInEx.Harmony.dll</HintPath>
     </Reference>
     <Reference Include="netstandard">
-      <HintPath>$(LibsDir)\netstandard.dll</HintPath>
+      <HintPath>$(ManagedDir)\netstandard.dll</HintPath>
     </Reference>
     <Reference Include="mscorlib">
-      <HintPath>$(LibsDir)\mscorlib.dll</HintPath>
+      <HintPath>$(ManagedDir)\mscorlib.dll</HintPath>
     </Reference>
     <Reference Include="System">
-      <HintPath>$(LibsDir)\System.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Core">
-      <HintPath>$(LibsDir)\System.Core.dll</HintPath>
+      <HintPath>$(ManagedDir)\System.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine">
       <HintPath>$(ManagedDir)\UnityEngine.dll</HintPath>
@@ -50,7 +47,7 @@
       <HintPath>$(ManagedDir)\Unity.TextMeshPro.dll</HintPath>
     </Reference>
     <Reference Include="System.Core">
-      <HintPath>$(LibsDir)\System.Core.dll</HintPath>
+      <HintPath>$(ManagedDir)\System.Core.dll</HintPath>
     </Reference>
     <Reference Include="BepInEx">
       <HintPath>$(BepInExDir)\BepInEx.dll</HintPath>
