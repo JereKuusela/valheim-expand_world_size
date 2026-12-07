@@ -1,7 +1,8 @@
+- v1.47
+  - Adds shader fix for Deep North snow. Thanks Wubarrk, Radamanto, Pacifist and JPValheim!
+
 - v1.46
   - Changes Ashlands related settings to be ignored when Expand World Data mod is active.
-  - Adds patched pole shaders (snow and Ashlands effects) that follow the world radius. They are created from the game files on the first launch.
-  - Fixes pole shader materials created from swapped ones not being restored.
 
 - v1.45
   - Adds delay to minimap generation until world settings have been received.
@@ -16,6 +17,3 @@
 
 - v1.43
   - Adds compatibility with Valheim Performance Optimizations (VPO) for water scaling.
-
-- v1.42
-  - Reupload.

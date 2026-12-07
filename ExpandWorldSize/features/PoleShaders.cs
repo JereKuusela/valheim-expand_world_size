@@ -9,7 +9,7 @@ public static class PoleShaders
   // The ring numbers of the shaders are real meters, so they follow the radius.
   public static void Update(bool menu, bool bc)
   {
-    var enabled = !menu && !bc && !EWD.HandlesPoles && Configuration.FixPoleShaders;
+    var enabled = !menu && !bc && !EWD.IsPresent && Configuration.FixPoleShaders;
     var rings = enabled ? Patcher.Rings : null;
     PoleShaderSwap.Configure(rings, Configuration.FixPoleShadersWater, EWS.VERSION);
     Patches.Apply(Patcher.Harmony, rings != null, typeof(Heightmap), nameof(Heightmap.Initialize), typeof(PoleShaders), nameof(SwapHeightmapMaterial), HarmonyPatchType.Prefix);
