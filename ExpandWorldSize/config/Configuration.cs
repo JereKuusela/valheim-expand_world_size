@@ -63,6 +63,8 @@ public partial class Configuration
   public static bool DeepNorthGap => configDeepNorthGap.Value;
   public static ConfigEntry<bool> configSwapPoles;
   public static bool SwapPoles => configSwapPoles.Value;
+  public static ConfigEntry<bool> configScalePoleWobble;
+  public static bool ScalePoleWobble => configScalePoleWobble.Value;
   public static ConfigEntry<bool> configFixWaterColor;
   public static bool FixWaterColor => configFixWaterColor.Value;
   public static ConfigEntry<bool> configRemoveAshlandsWater;
@@ -101,6 +103,7 @@ public partial class Configuration
     configAshlandsGap = wrapper.Bind(section, "Ashlands gap", true, Regen.World, "When enabled, Ashlands biome has an Ocean gap above it.");
     configDeepNorthGap = wrapper.Bind(section, "Deep North gap", true, Regen.World, "When enabled, Deep North biome has an Ocean gap below it.");
     configSwapPoles = wrapper.Bind(section, "Swap poles", false, Regen.World | Regen.Patches, "When enabled, Ashlands and Deep North swap places.");
+    configScalePoleWobble = wrapper.Bind(section, "Scale wobble with world size", false, Regen.World | Regen.Patches, "When enabled, the wobble of the pole borders is 1% of the world radius instead of fixed 100 meters.");
     configRemoveAshlandsWater = wrapper.Bind(section, "Remove Ashlands water", false, Regen.Water, "When enabled, the red water color is completely removed.");
     configFixWaterColor = wrapper.Bind(section, "Fix water color", true, Regen.Water, "When enabled, fixes the water color to match the current biome.");
     configFixPoleShaders = wrapper.Bind(section, "Fix pole shaders", true, Regen.Patches, "When enabled, the snow and other effects follow the world radius.");

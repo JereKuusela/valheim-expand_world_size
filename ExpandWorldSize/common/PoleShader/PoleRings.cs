@@ -6,37 +6,21 @@ using System.Globalization;
 namespace Common;
 
 // Real-world metres. The vanilla shaders test |(x, z -/+ Offset)| > Radius + Wobble * sin(Frequency * angle).
-public readonly struct PoleRing
+public readonly struct PoleRing(double radius, double offset, double wobble, double frequency = PoleRings.VanillaFrequency)
 {
-  public readonly double Radius;
-  public readonly double Offset;
-  public readonly double Wobble;
-  public readonly double Frequency;
-
-  public PoleRing(double radius, double offset, double wobble, double frequency = PoleRings.VanillaFrequency)
-  {
-    Radius = radius;
-    Offset = offset;
-    Wobble = wobble;
-    Frequency = frequency;
-  }
+  public readonly double Radius = radius;
+  public readonly double Offset = offset;
+  public readonly double Wobble = wobble;
+  public readonly double Frequency = frequency;
 }
 
 // Ring numbers as fractions of the world radius. The frequency is not scaled.
-public readonly struct PoleFraction
+public readonly struct PoleFraction(float radius, float offset, float wobble, float frequency = (float)PoleRings.VanillaFrequency)
 {
-  public readonly float Radius;
-  public readonly float Offset;
-  public readonly float Wobble;
-  public readonly float Frequency;
-
-  public PoleFraction(float radius, float offset, float wobble, float frequency = (float)PoleRings.VanillaFrequency)
-  {
-    Radius = radius;
-    Offset = offset;
-    Wobble = wobble;
-    Frequency = frequency;
-  }
+  public readonly float Radius = radius;
+  public readonly float Offset = offset;
+  public readonly float Wobble = wobble;
+  public readonly float Frequency = frequency;
 }
 
 // Ring numbers compiled into the game's shaders. Each pole is separate so they can differ.
@@ -65,6 +49,10 @@ public sealed class PoleRings
   }
 
   private static PoleRing Flip(PoleRing ring) => new(ring.Radius, -ring.Offset, ring.Wobble, ring.Frequency);
+
+  // The wobble in real meters for both poles.
+  public PoleRings WithWobble(double wobble) =>
+    new(new(DeepNorth.Radius, DeepNorth.Offset, wobble, DeepNorth.Frequency), new(Ashlands.Radius, Ashlands.Offset, wobble, Ashlands.Frequency));
 
   // A whole frequency keeps the border continuous where the angle wraps around.
   private static PoleRing Scale(float worldRadius, PoleFraction fraction) =>

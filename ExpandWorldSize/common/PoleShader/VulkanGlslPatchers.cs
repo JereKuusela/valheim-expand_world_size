@@ -189,7 +189,7 @@ public static class GlslPatcher
       if (RingEnd.IsMatch(lines[i])) ends.Add(i);
     if (ends.Count == 0)
     {
-      if (Array.Exists(lines, l => RadiusLiteral.IsMatch(l))) throw new PoleShaderException("A ring radius is in a GLSL program without a known ring statement.");
+      if (Array.Exists(lines, RadiusLiteral.IsMatch)) throw new PoleShaderException("A ring radius is in a GLSL program without a known ring statement.");
       return stats;
     }
     var changed = false;

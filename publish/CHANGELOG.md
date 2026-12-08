@@ -1,3 +1,7 @@
+- v1.48
+  - Adds new setting to scale pole wobble with world size (defaults to false).
+  - Fixes boiling water not matching Ashlands biome boundaries.
+
 - v1.47
   - Adds shader fix for Deep North snow. Thanks Wubarrk, Radamanto, Pacifist and JPValheim!
 

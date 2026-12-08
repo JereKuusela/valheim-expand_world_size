@@ -51,6 +51,7 @@ public static class Patcher
     var biomeMapChanged = biomeMapSize != 2048 || stretch != 1f || totalChanged;
 
     Rings = PoleRings.FromFractions(radius, PoleRings.DefaultFraction, PoleRings.DefaultFraction, Configuration.SwapPoles);
+    if (!Configuration.ScalePoleWobble) Rings = Rings.WithWobble(100.0 * stretch);
 
     PatchWorldStretch(menu, stretch, biomeStretch, stretchedRadius);
     PatchHeights(menu, bc, radius, total, stretch, stretchedRadius, stretchedTotal);
@@ -138,7 +139,7 @@ public static class Patcher
     Apply(!handled && PoleRingPatches.RestrictionsChanged, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsHeight), typeof(PoleRingPatches), nameof(PoleRingPatches.GetAshlandsHeightRestrictions), Transpiler, state);
     Apply(ashlands, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsHeight), typeof(PoleRingPatches), nameof(PoleRingPatches.AshlandsWobble), Transpiler, state);
     Apply(ashlands, typeof(WorldGenerator), nameof(WorldGenerator.IsAshlands), typeof(PoleRingPatches), nameof(PoleRingPatches.AshlandsWobble), Transpiler, state);
-    Apply(ashlands, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsOceanGradient), typeof(PoleRingPatches), nameof(PoleRingPatches.AshlandsWobble), Transpiler, state, GetAshlandsOceanGradientArgs);
+    Apply(ashlands, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsOceanGradient), typeof(PoleRingPatches), nameof(PoleRingPatches.AshlandsOcean), Prefix, args: GetAshlandsOceanGradientArgs);
     Apply(deepNorth, typeof(WorldGenerator), nameof(WorldGenerator.IsDeepnorth), typeof(PoleRingPatches), nameof(PoleRingPatches.IsDeepnorth), Transpiler, state);
     Apply(deepNorth, typeof(WorldGenerator), nameof(WorldGenerator.DeepNorthWaveFade), typeof(PoleRingPatches), nameof(PoleRingPatches.DeepNorthWaveFade), Transpiler, state);
     Apply(ashlands || gap, typeof(WorldGenerator), nameof(WorldGenerator.CreateAshlandsGap), typeof(PoleRingPatches), nameof(PoleRingPatches.CreateAshlandsGap), Transpiler, state);
