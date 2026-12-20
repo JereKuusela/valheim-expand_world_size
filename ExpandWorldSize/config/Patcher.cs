@@ -76,6 +76,9 @@ public static class Patcher
     var stretched = !menu && stretch != 1f;
     var biomeChanged = !menu && (biomeStretch != 1f || stretchedRadius != 10000f);
     Apply(stretched, typeof(WorldGenerator), nameof(WorldGenerator.GetBiomeHeight), typeof(Stretch), nameof(Stretch.GetBiomeHeight), Prefix);
+    var worldhallaState = AccessTools.TypeByName("Worldhalla.Plugin.Core.WorldStateWrapper");
+    if (worldhallaState != null)
+      Apply(stretched, worldhallaState, nameof(WorldGenerator.GetForestFactor), typeof(Stretch), nameof(Stretch.StretchVector3), Prefix, args: [typeof(Vector3)]);
     Apply(stretched, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsOceanGradient), typeof(Stretch), nameof(Stretch.StretchVector3), Prefix, args: [typeof(Vector3)]);
     Apply(stretched, typeof(Minimap), nameof(Minimap.GetMaskColor), typeof(Stretch), nameof(Stretch.GetMaskColor), Prefix);
     Apply(stretched, typeof(WorldGenerator), nameof(WorldGenerator.GetBiome), typeof(Stretch), nameof(Stretch.GetBiome), Prefix, args: GetBiomeArgs);

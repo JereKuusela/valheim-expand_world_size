@@ -83,9 +83,10 @@ public class Stretch
     wy /= Configuration.WorldStretch;
   }
   [HarmonyPriority(Priority.HigherThanNormal)]
-  public static void StretchVector3(ref Vector3 pos)
+  public static void StretchVector3(ref Vector3 __0)
   {
-    pos = pos with { x = pos.x / Configuration.WorldStretch, z = pos.z / Configuration.WorldStretch };
+    // __0 applies to first argument regardless of the method.
+    __0 = __0 with { x = __0.x / Configuration.WorldStretch, z = __0.z / Configuration.WorldStretch };
   }
   [HarmonyPriority(Priority.HigherThanNormal)]
   public static void GetMaskColor(ref float wx, ref float wy)

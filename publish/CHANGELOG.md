@@ -1,3 +1,6 @@
+- v1.49
+  - Fixes compatibility issue with Riverheim mod (trees were missing outside the default world size).
+
 - v1.48
   - Adds new setting to scale pole wobble with world size (defaults to false).
   - Fixes boiling water not matching Ashlands biome boundaries.
