@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using Common;
 using HarmonyLib;
 using UnityEngine;
@@ -76,7 +77,7 @@ public static class Patcher
     var stretched = !menu && stretch != 1f;
     var biomeChanged = !menu && (biomeStretch != 1f || stretchedRadius != 10000f);
     Apply(stretched, typeof(WorldGenerator), nameof(WorldGenerator.GetBiomeHeight), typeof(Stretch), nameof(Stretch.GetBiomeHeight), Prefix);
-    var worldhallaState = AccessTools.TypeByName("Worldhalla.Plugin.Core.WorldStateWrapper");
+    var worldhallaState = AccessTools.AllAssemblies().Select(assembly => assembly.GetType("Worldhalla.Plugin.Core.WorldStateWrapper")).FirstOrDefault(type => type != null);
     if (worldhallaState != null)
       Apply(stretched, worldhallaState, nameof(WorldGenerator.GetForestFactor), typeof(Stretch), nameof(Stretch.StretchVector3), Prefix, args: [typeof(Vector3)]);
     Apply(stretched, typeof(WorldGenerator), nameof(WorldGenerator.GetAshlandsOceanGradient), typeof(Stretch), nameof(Stretch.StretchVector3), Prefix, args: [typeof(Vector3)]);
