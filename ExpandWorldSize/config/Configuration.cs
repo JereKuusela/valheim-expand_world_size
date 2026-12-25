@@ -73,6 +73,8 @@ public partial class Configuration
   public static bool FixPoleShaders => configFixPoleShaders.Value;
   public static ConfigEntry<bool> configFixPoleShadersWater;
   public static bool FixPoleShadersWater => configFixPoleShadersWater.Value;
+  public static ConfigEntry<bool> configScaleYggdrasil;
+  public static bool ScaleYggdrasil => configScaleYggdrasil.Value;
 #nullable enable
   public static void Init(ConfigWrapper wrapper)
   {
@@ -94,6 +96,7 @@ public partial class Configuration
     configOffsetY = wrapper.BindFloat(section, "Offset Y", null, Regen.World);
     configSeed = wrapper.Bind(section, "Seed", "", Regen.Seed | Regen.World);
     configHeightSeed = wrapper.BindFloat(section, "Height variation seed", null, Regen.World);
+    configScaleYggdrasil = wrapper.Bind(section, "Scale Yggdrasil position", true, Regen.Patches, "When enabled, the distance of the Yggdrasil branch in the sky follows the world size.");
 
 
     section = "2. Poles";

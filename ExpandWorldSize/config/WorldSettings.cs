@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
@@ -85,13 +86,11 @@ public static class WorldSettings
       if (active) values[GridWidthKey] = ZoneGrid.Width.ToString(CultureInfo.InvariantCulture);
       Stored.AddOrUpdate(world, values);
     }
-    SaveKeys = [.. world.m_startingGlobalKeys];
-    foreach (var kvp in values)
-      SaveKeys.Add($"{kvp.Key} {kvp.Value}");
+    SaveKeys = values.Select(kvp => $"{kvp.Key} {kvp.Value}").ToList();
   }
 
   public static void EndSave() => SaveKeys = null;
-  public static List<string> GetSaveKeys(World world) => SaveKeys ?? world.m_startingGlobalKeys;
+  public static List<string> AddSaveKeys(List<string> keys) => SaveKeys == null ? keys : [.. keys, .. SaveKeys];
 }
 
 [HarmonyPatch(typeof(World), nameof(World.LoadWorld))]
@@ -111,13 +110,14 @@ public class SaveWorldSettings
   static void Finalizer() => WorldSettings.EndSave();
 
   // bw.Write(this.m_startingGlobalKeys.Count) and the loop reading the list.
+  // Inserts after the field read instead of replacing it, so other mods can patch the same reads.
   static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
   {
     var field = AccessTools.Field(typeof(World), nameof(World.m_startingGlobalKeys));
-    var method = AccessTools.Method(typeof(WorldSettings), nameof(WorldSettings.GetSaveKeys));
+    var method = AccessTools.Method(typeof(WorldSettings), nameof(WorldSettings.AddSaveKeys));
     return new CodeMatcher(instructions)
       .MatchStartForward(new CodeMatch(OpCodes.Ldfld, field))
-      .Repeat(matcher => matcher.Set(OpCodes.Call, method))
+      .Repeat(matcher => matcher.Advance(1).InsertAndAdvance(new CodeInstruction(OpCodes.Call, method)))
       .InstructionEnumeration();
   }
 }

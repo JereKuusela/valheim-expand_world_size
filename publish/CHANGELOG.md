@@ -1,3 +1,5 @@
+- v1.51
+  - Adds new setting to scale Yggdrasil position with world size (defaults to true).
 
 - v1.50
   - Fixes pointless warning when Riverheim mod was not installed. Thanks JPValheim!

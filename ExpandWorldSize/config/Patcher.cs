@@ -60,6 +60,7 @@ public static class Patcher
     PatchRivers(menu, radius, stretch, radiusChanged);
     PatchLocations(radius, radiusChanged);
     PoleShaders.Update(menu, bc);
+    if (EnvMan.instance) Yggdrasil.Refresh(EnvMan.instance);
   }
 
   public static void PatchZoneGrid(int width) => ZoneGrid.Patch(Harmony, width);
